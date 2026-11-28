@@ -259,6 +259,94 @@
       "implemented_in": [],
       "triaged": "2026-11-21",
       "source": "triage"
+    },
+    {
+      "sha": "1b5992f13837863a3e02fc7f9913ab7818da44b1",
+      "date": "2026-11-21",
+      "subject": "Bump frigidaire to 1.0.2 (#186)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Pin bump of the PyPI frigidaire library to 1.0.2, which we do not install (the client is vendored). Its one change (frigidaire #84, a retried command sends the newly minted session key) has been in our vendored client since the 0.2.0 audit.",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
+    },
+    {
+      "sha": "a015d21e7ecc245020fb8b93e259d98f3975f946",
+      "date": "2026-11-21",
+      "subject": "Bump version to 0.1.57",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.1.57).",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
+    },
+    {
+      "sha": "640388f516ecf97ad4dbaef7808193820e2dea84",
+      "date": "2026-11-21",
+      "subject": "List options by position in diagnostics so appliance ids stay out of the download (#183)",
+      "bucket": "already_here",
+      "status": "already_here",
+      "reason": "Diagnostics listing entry options by position so appliance ids (serial numbers) stay out of the download: our diagnostics.py has done exactly this since the 0.2.0 audit (M5, commit 7caadd4, 2026-09-07). Nothing to take.",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
+    },
+    {
+      "sha": "99f07c34cff50db0e3778736fd6ccfc2f35e66e3",
+      "date": "2026-11-21",
+      "subject": "Bump version to 0.1.58",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.1.58).",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
+    },
+    {
+      "sha": "ab7c51c64b5201391dc21e2ba28b76a4bf2ea49c",
+      "date": "2026-11-27",
+      "subject": "Bump frigidaire to 1.1.0 (#187)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Pin bump of the PyPI frigidaire library to 1.1.0, which adds an async client and a sign-in backend interface. We vendor our own hardened client and do not install the PyPI library, so nothing to take.",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
+    },
+    {
+      "sha": "8f590004c2773e552a9fe73f5c0dbd0bc01393f4",
+      "date": "2026-11-27",
+      "subject": "Bump version to 0.1.59",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.1.59).",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
+    },
+    {
+      "sha": "0bd4bd7545441f6060320a879118b7cabf189995",
+      "date": "2026-11-27",
+      "subject": "Move to the library's async client through a sign-in method registry [minor] (#184)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Rewrites the integration onto the PyPI library's async client with a sign-in method menu. It would undo audit fixes: the password is stored in the config entry again (H3), the session goes to a plain JSON file beside configuration.yaml through the library's store (H4), and it runs on the PyPI library the audit rejected for disabling TLS checks (C1, H1). The pieces that don't depend on the library add nothing we lack: our reauth keeps the username fixed so the wrong-account guard can't trigger, our command refresh is already one request, and we already delete the session file when the entry is removed.",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
+    },
+    {
+      "sha": "b02fb26cee2794df8afffc5fc55f7b9f1fdcda80",
+      "date": "2026-11-27",
+      "subject": "Bump version to 0.2.0",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.2.0).",
+      "implemented_in": [],
+      "triaged": "2026-11-28",
+      "source": "triage"
     }
   ]
 }
