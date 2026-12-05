@@ -17,6 +17,7 @@ from homeassistant.components.humidifier.const import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -292,9 +293,15 @@ class FrigidaireDehumidifier(FrigidaireEntity, HumidifierEntity):
     def set_mode(self, mode: str) -> None:
         """Set new target operation mode."""
 
-        # Guard against unexpected modes
+        # Core's humidifier.set_mode passes any string through to the entity, so an
+        # unknown mode is refused here with the modes named; it used to do nothing
+        # silently (upstream 4f53b4c8b).
         if mode not in HA_TO_FRIGIDAIRE_MODE:
-            return
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_mode",
+                translation_placeholders={"mode": mode, "modes": ", ".join(self.available_modes)},
+            )
 
         state = normalize_enum_value(self._details.get(frigidaire.Detail.APPLIANCE_STATE))
         # Only OFF gets a power command. DELAYED_START is excluded on purpose: the unit is

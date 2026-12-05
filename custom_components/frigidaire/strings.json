@@ -93,6 +93,9 @@
   "exceptions": {
     "command_refused": {
       "message": "{device} refused the command: {error}"
+    },
+    "invalid_mode": {
+      "message": "\"{mode}\" is not a dehumidifier mode. Choose one of: {modes}."
     }
   }
 }
