@@ -195,7 +195,8 @@ async def test_an_unknown_fan_mode_is_refused_and_sends_nothing(hass: HomeAssist
         )
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert "low" in str(excinfo.value) or "fan_mode" in str(excinfo.value)
+    for speed in ("low", "medium", "high"):
+        assert speed in str(excinfo.value)
     assert stub.commands == []
 
 
@@ -266,3 +267,25 @@ async def test_a_placeholder_humidity_reading_is_left_out(hass: HomeAssistant, s
     state = hass.states.get(humidifier_id(hass))
     assert state.state == "on"
     assert "current_humidity" not in state.attributes
+
+
+@pytest.mark.parametrize("mode", ["turbo", "dry", ""])
+async def test_an_unknown_mode_is_refused_with_the_modes_named(hass: HomeAssistant, setup_entry, mode) -> None:
+    """Upstream 4f53b4c8b: core's humidifier.set_mode passes any string through, so the
+    entity refuses an unknown mode with a clear error instead of silently doing nothing."""
+    from homeassistant.exceptions import ServiceValidationError
+
+    _entry, stub = await setup_entry([DEHUMIDIFIER])
+
+    with pytest.raises(ServiceValidationError) as excinfo:
+        await hass.services.async_call(
+            "humidifier", "set_mode", {"entity_id": humidifier_id(hass), "mode": mode}, blocking=True
+        )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert excinfo.value.translation_key == "invalid_mode"
+    assert excinfo.value.translation_placeholders["mode"] == mode
+    for known in ("normal", "boost", "auto", "sleep"):
+        assert known in excinfo.value.translation_placeholders["modes"]
+    assert stub.commands == []
+

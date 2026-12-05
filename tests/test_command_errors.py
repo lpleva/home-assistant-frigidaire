@@ -136,3 +136,45 @@ async def test_an_accepted_command_refreshes_once(hass: HomeAssistant, setup_ent
     await hass.async_block_till_done(wait_background_tasks=True)
 
     assert stub.raw_fetch_count == fetches + 1
+
+
+# Only a refused command (a 4xx other than 401, 403 and 429) is followed by a fetch: a rate
+# limit, the session cap, a server error or an outage would only be made worse by another
+# request, and the next poll comes anyway.
+
+
+@pytest.mark.parametrize(
+    ("status_code", "error_code"),
+    [(429, None), (400, "cas_3403"), (403, "cas_3403"), (500, None), (503, None), (401, "reauth_required"), (None, "network_unreachable")],
+)
+async def test_no_refresh_after_a_rate_limit_session_cap_server_error_or_outage(
+    hass: HomeAssistant, setup_entry, status_code, error_code
+) -> None:
+    _entry, stub = await setup_entry([DEHUMIDIFIER])
+    stub.command_error = frigidaire.FrigidaireException("failed", status_code=status_code, error_code=error_code)
+    fetches = stub.raw_fetch_count
+
+    with pytest.raises(HomeAssistantError) as excinfo:
+        await hass.services.async_call(
+            "humidifier", "set_humidity", {"entity_id": dehumidifier_id(hass), "humidity": 50}, blocking=True
+        )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert excinfo.value.translation_key == "command_refused"
+    assert stub.raw_fetch_count == fetches
+
+
+@pytest.mark.parametrize("status_code", [400, 404, 409, 422])
+async def test_a_refusal_status_refreshes(hass: HomeAssistant, setup_entry, status_code) -> None:
+    _entry, stub = await setup_entry([DEHUMIDIFIER])
+    stub.command_error = frigidaire.FrigidaireException("refused", status_code=status_code, error_code="ocp_020300")
+    fetches = stub.raw_fetch_count
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "humidifier", "set_humidity", {"entity_id": dehumidifier_id(hass), "humidity": 50}, blocking=True
+        )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert stub.raw_fetch_count == fetches + 1
+
