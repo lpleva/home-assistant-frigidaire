@@ -87,6 +87,19 @@ def suggest_area(hass: HomeAssistant, nickname: str) -> str | None:
     return match
 
 
+def is_refusal(err: BaseException) -> bool:
+    """True when Electrolux answered and refused the command itself (a 4xx).
+
+    Not a rate limit (429), the active-session cap (cas_3403), a login problem (401,
+    403), a server error (5xx) or an outage (no status): another request right after
+    one of those only adds load or trips the cap again, and the next poll comes anyway.
+    """
+    status = getattr(err, "status_code", None)
+    if _network_failure_in_chain(err) or getattr(err, "error_code", None) == "cas_3403":
+        return False
+    return isinstance(status, int) and 400 <= status < 500 and status not in (401, 403, 429)
+
+
 def execute_or_raise(
     client: Any,
     appliance: Any,
@@ -101,7 +114,7 @@ def execute_or_raise(
     frontend as "Unexpected exception" plus a traceback in the log; wrapped, it reads
     "Dehumidifier refused the command: ...".
 
-    ``on_refused`` runs before the error is raised. The entities pass a refresh: an
+    ``on_refused`` runs before the error is raised, only for a refusal (``is_refusal``). The entities pass a refresh: an
     operation can be several commands (power on, then the mode; Dry, then the humidity),
     and when a later one is refused the earlier ones still took effect, so the dashboard
     should show that now rather than at the next poll (upstream 325d186fa).
@@ -109,7 +122,7 @@ def execute_or_raise(
     try:
         client.execute_action(appliance, action)
     except frigidaire.FrigidaireException as err:
-        if on_refused is not None:
+        if on_refused is not None and is_refusal(err):
             on_refused()
         raise HomeAssistantError(
             translation_domain=DOMAIN,
