@@ -1,14 +1,19 @@
 set_fan_mode:
   name: Set fan mode
-  description: Set fan operation for frigidaire appliance.
+  description: Set the fan speed of a Frigidaire dehumidifier.
   target:
     entity:
       integration: frigidaire
+      domain: humidifier
   fields:
     fan_mode:
       name: Fan mode
-      description: New value of fan mode.
+      description: The fan speed, low, medium or high.
       required: true
       example: "low"
       selector:
-        text:
+        select:
+          options:
+            - "low"
+            - "medium"
+            - "high"

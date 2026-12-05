@@ -17,7 +17,6 @@ from homeassistant.components.humidifier.const import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -39,9 +38,12 @@ FAN_HIGH = "high"
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     """Set up frigidaire from a config entry."""
     platform = entity_platform.async_get_current_platform()
+    # Only the speeds the dehumidifier has; anything else is refused with a validation
+    # error before it reaches the entity (upstream 4f53b4c8b). It used to be any string,
+    # silently ignored when unknown.
     platform.async_register_entity_service(
         "set_fan_mode",
-        {vol.Required("fan_mode"): cv.string},
+        {vol.Required("fan_mode"): vol.In(list(HA_TO_FRIGIDAIRE_FAN_MODE))},
         "set_fan_mode",
     )
 
