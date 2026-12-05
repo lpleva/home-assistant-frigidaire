@@ -347,6 +347,160 @@
       "implemented_in": [],
       "triaged": "2026-11-28",
       "source": "triage"
+    },
+    {
+      "sha": "e076a52c16dca0aaaca21c9730f3fa182113131f",
+      "date": "2026-12-01",
+      "subject": "Bump frigidaire to 1.2.0 (#188)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Pin bump of the PyPI frigidaire library to 1.2.0, which we do not install (the client is vendored and hardened since the 0.2.0 audit).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "325d186fa6a4f3e5706602b199e97abcef1b5fff",
+      "date": "2026-12-01",
+      "subject": "Add API key sign-in (beta) for Google and Apple accounts [minor] (#185)",
+      "bucket": "implement",
+      "status": "pending",
+      "reason": "Split. Implement: a command Electrolux refuses still refreshes the appliance at once, so a step of the same operation that went through (power-on before a mode change, Dry before a humidity target) shows right away; our refused-command message (0.2.4) stays. Ask: the API key sign-in for Google and Apple accounts (a new sign-in through the official Electrolux API with a live event stream, built on upstream's library rewrite 0bd4bd754 that we declined), tag leo:fork:home-assistant-frigidaire:325d186. Its token-in-use check and diagnostics fields belong to the ask; serialNumber redaction is already ours since 0.2.0.",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "587fa49d170156faca4586ec3cfcb1a914d2decc",
+      "date": "2026-12-01",
+      "subject": "Offer the quiet fan speed and send SMART for auto on Telica portable ACs, with frigidaire 1.4.0 (#191)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Quiet fan speed and SMART auto for Telica portable air conditioners, plus a frigidaire library bump to 1.4.0 we do not install. Hardware we do not have (the house has the FHDD5034Y1 dehumidifier only); revisit if you add a Frigidaire portable AC.",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "3c8c4df9a8078cf45520ee35549bfb0e29cffa95",
+      "date": "2026-12-02",
+      "subject": "Bump version to 0.2.1",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.2.1).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "b01c9a6e8da825e4b26d2a2f2fe96678a503f431",
+      "date": "2026-12-02",
+      "subject": "Bump version to 0.3.0",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.3.0).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "c21da694c0f6c8add8bab7d4b4cd66675617f865",
+      "date": "2026-12-02",
+      "subject": "Bump version to 0.3.1",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.3.1).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "92a8fb68e3916a4a1f02291b0731838caa6b0a32",
+      "date": "2026-12-02",
+      "subject": "Drop the beta label from API key sign-in (#189)",
+      "bucket": "ask",
+      "status": "waiting_on_lukas",
+      "reason": "Drops the beta label from the API key sign-in; part of the same feature as the ask half of 325d186fa and follows that one card (tag leo:fork:home-assistant-frigidaire:325d186).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "cbffaca0659a62fdc65b2915b712c0376efe6eda",
+      "date": "2026-12-02",
+      "subject": "Bump version to 0.3.2",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.3.2).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "4f53b4c8be30e1a2ea872d3a5314792a5933029f",
+      "date": "2026-12-02",
+      "subject": "Follow the quality scale's Bronze, Silver and Gold rules [minor] (#192)",
+      "bucket": "implement",
+      "status": "pending",
+      "reason": "Split. Implement: the frigidaire.set_fan_mode action accepts only low, medium or high, refuses anything else with a validation error instead of silently doing nothing, and its UI offers a dropdown and only dehumidifier targets (tighter input check; nothing in the house calls it). Not taken: translated entity names, icons.json, quality_scale.yaml, manifest categories, exception translations, the device-delete hook, PARALLEL_UPDATES, log-level changes, sensors reading unknown instead of unavailable, the services.py move, all on upstream's rewrite (0bd4bd754, declined); upstream's set_mode error is moot because Home Assistant already refuses a mode outside available_modes.",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "1d05a09deb2606a096f25a36760fd0e4157a4546",
+      "date": "2026-12-02",
+      "subject": "Bump version to 0.4.0",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.4.0).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "520bf825177157fcbe9cda25c81fd751cc136aa6",
+      "date": "2026-12-03",
+      "subject": "Bump frigidaire to 1.5.0 (#194)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Pin bump of the PyPI frigidaire library to 1.5.0, which we do not install (vendored client).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "eb44ca0fb460a3d537a8ec96ffe6216ad6f47f00",
+      "date": "2026-12-03",
+      "subject": "Bump version to 0.4.1",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.4.1).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "c563a1fecff8eca48b7a22139fcf22e560437cc6",
+      "date": "2026-12-03",
+      "subject": "Check the integration with strict mypy and build schemas with probatio (#193)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Strict mypy in upstream's CI, probatio instead of voluptuous for schemas, and type annotations on upstream's rewritten code (0bd4bd754, declined): build and typing tooling with no behavior change we could take.",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
+    },
+    {
+      "sha": "f0fe617446a5832f11bb21781750c0839ae72b0b",
+      "date": "2026-12-03",
+      "subject": "Bump version to 0.4.2",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump (0.4.2).",
+      "implemented_in": [],
+      "triaged": "2026-12-05",
+      "source": "triage"
     }
   ]
 }
