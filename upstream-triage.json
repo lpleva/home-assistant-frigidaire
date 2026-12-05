@@ -364,9 +364,13 @@
       "date": "2026-12-01",
       "subject": "Add API key sign-in (beta) for Google and Apple accounts [minor] (#185)",
       "bucket": "implement",
-      "status": "pending",
+      "status": "implemented",
       "reason": "Split. Implement: a command Electrolux refuses still refreshes the appliance at once, so a step of the same operation that went through (power-on before a mode change, Dry before a humidity target) shows right away; our refused-command message (0.2.4) stays. Ask: the API key sign-in for Google and Apple accounts (a new sign-in through the official Electrolux API with a live event stream, built on upstream's library rewrite 0bd4bd754 that we declined), tag leo:fork:home-assistant-frigidaire:325d186. Its token-in-use check and diagnostics fields belong to the ask; serialNumber redaction is already ours since 0.2.0.",
-      "implemented_in": [],
+      "implemented_in": [
+        "5ed0a44ab527be86c54d700be850e6533884b6fb",
+        "5ee788d0be59d084e119617f444be60178878230",
+        "be715e0225881fd866f7f44980a19f8065288553"
+      ],
       "triaged": "2026-12-05",
       "source": "triage"
     },
