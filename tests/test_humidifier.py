@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+import voluptuous as vol
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -183,15 +184,45 @@ async def test_set_fan_mode_sends_the_fan_speed(hass: HomeAssistant, setup_entry
     assert sent(stub, frigidaire.Setting.FAN_SPEED) == [frigidaire.FanSpeed.HIGH]
 
 
-async def test_an_unknown_fan_mode_sends_nothing(hass: HomeAssistant, setup_entry) -> None:
+@pytest.mark.parametrize("fan_mode", ["turbo", "", "Low", "auto"])
+async def test_an_unknown_fan_mode_is_refused_and_sends_nothing(hass: HomeAssistant, setup_entry, fan_mode) -> None:
+    """Requirement 10 (upstream 4f53b4c8b): a validation error naming the speeds, not silence."""
+    _entry, stub = await setup_entry([DEHUMIDIFIER])
+
+    with pytest.raises(vol.Invalid) as excinfo:
+        await hass.services.async_call(
+            "frigidaire", "set_fan_mode", {"entity_id": humidifier_id(hass), "fan_mode": fan_mode}, blocking=True
+        )
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert "low" in str(excinfo.value) or "fan_mode" in str(excinfo.value)
+    assert stub.commands == []
+
+
+@pytest.mark.parametrize("fan_mode", ["low", "medium", "high"])
+async def test_each_known_fan_mode_is_sent(hass: HomeAssistant, setup_entry, fan_mode) -> None:
+    """Requirement 9."""
     _entry, stub = await setup_entry([DEHUMIDIFIER])
 
     await hass.services.async_call(
-        "frigidaire", "set_fan_mode", {"entity_id": humidifier_id(hass), "fan_mode": "turbo"}, blocking=True
+        "frigidaire", "set_fan_mode", {"entity_id": humidifier_id(hass), "fan_mode": fan_mode}, blocking=True
     )
     await hass.async_block_till_done(wait_background_tasks=True)
 
-    assert stub.commands == []
+    assert sent(stub, frigidaire.Setting.FAN_SPEED) == [frigidaire.FanSpeed[fan_mode.upper()]]
+
+
+def test_the_set_fan_mode_action_offers_a_dropdown_and_dehumidifier_targets() -> None:
+    """Requirement 11: services.yaml lists the three speeds and only humidifier targets."""
+    import pathlib
+
+    import yaml
+
+    path = pathlib.Path(__file__).parent.parent / "custom_components" / "frigidaire" / "services.yaml"
+    action = yaml.safe_load(path.read_text())["set_fan_mode"]
+
+    assert action["target"]["entity"] == {"integration": "frigidaire", "domain": "humidifier"}
+    assert action["fields"]["fan_mode"]["selector"] == {"select": {"options": ["low", "medium", "high"]}}
 
 
 async def test_smart_stays_offered_after_the_unit_leaves_it(hass: HomeAssistant, setup_entry) -> None:
