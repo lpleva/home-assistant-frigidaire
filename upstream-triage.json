@@ -367,9 +367,12 @@
       "status": "implemented",
       "reason": "Split. Implement: a command Electrolux refuses still refreshes the appliance at once, so a step of the same operation that went through (power-on before a mode change, Dry before a humidity target) shows right away; our refused-command message (0.2.4) stays. Ask: the API key sign-in for Google and Apple accounts (a new sign-in through the official Electrolux API with a live event stream, built on upstream's library rewrite 0bd4bd754 that we declined), tag leo:fork:home-assistant-frigidaire:325d186. Its token-in-use check and diagnostics fields belong to the ask; serialNumber redaction is already ours since 0.2.0.",
       "implemented_in": [
+        "02d08469a928d1b07b72ee9b2bced4492e019be5",
+        "5e5f816d83e037d2e999dba19179db1d1e1e4862",
         "5ed0a44ab527be86c54d700be850e6533884b6fb",
         "5ee788d0be59d084e119617f444be60178878230",
-        "be715e0225881fd866f7f44980a19f8065288553"
+        "be715e0225881fd866f7f44980a19f8065288553",
+        "e8598567cd55d3a5548285925ab506068b91392d"
       ],
       "triaged": "2026-12-05",
       "source": "triage"
@@ -424,7 +427,7 @@
       "subject": "Drop the beta label from API key sign-in (#189)",
       "bucket": "ask",
       "status": "waiting_on_lukas",
-      "reason": "Drops the beta label from the API key sign-in; part of the same feature as the ask half of 325d186fa and follows that one card (tag leo:fork:home-assistant-frigidaire:325d186).",
+      "reason": "Drops the beta label from the API key sign-in; same feature as the ask half of 325d186fa and follows that one card (tag leo:fork:home-assistant-frigidaire:325d186). If approved, the build source is 325d186fa, the whole sign-in diff (auth/api_key.py, the config flow, coordinator live updates, translations, diagnostics); this commit adds only the label change on top.",
       "implemented_in": [],
       "triaged": "2026-12-05",
       "source": "triage",
@@ -448,8 +451,10 @@
       "subject": "Follow the quality scale's Bronze, Silver and Gold rules [minor] (#192)",
       "bucket": "implement",
       "status": "implemented",
-      "reason": "Split. Implement: the frigidaire.set_fan_mode action accepts only low, medium or high, refuses anything else with a validation error instead of silently doing nothing, and its UI offers a dropdown and only dehumidifier targets (tighter input check; nothing in the house calls it). Not taken: translated entity names, icons.json, quality_scale.yaml, manifest categories, exception translations, the device-delete hook, PARALLEL_UPDATES, log-level changes, sensors reading unknown instead of unavailable, the services.py move, all on upstream's rewrite (0bd4bd754, declined); upstream's set_mode error is moot because Home Assistant already refuses a mode outside available_modes.",
+      "reason": "Split. Implement: the frigidaire.set_fan_mode action accepts only low, medium or high and refuses anything else with a validation error naming them (it silently did nothing), its UI offers a dropdown and only dehumidifier targets; and humidifier.set_mode with a mode the dehumidifier does not have is refused with the modes named instead of silently ignored (core's humidifier set_mode passes any string to the entity). Nothing in the house calls set_fan_mode; the TV-pause automation restores only valid modes. Not taken: sensors reading unknown instead of unavailable while a value is missing (ours, unavailable, is the preferred behaviour), and translated entity names, icons.json, quality_scale.yaml, manifest categories, exception translations, the device-delete hook, PARALLEL_UPDATES, log-level changes and the services.py move, all built on upstream's rewrite (0bd4bd754, declined).",
       "implemented_in": [
+        "02d08469a928d1b07b72ee9b2bced4492e019be5",
+        "5e5f816d83e037d2e999dba19179db1d1e1e4862",
         "5ed0a44ab527be86c54d700be850e6533884b6fb",
         "be715e0225881fd866f7f44980a19f8065288553"
       ],
