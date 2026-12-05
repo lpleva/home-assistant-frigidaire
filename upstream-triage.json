@@ -445,9 +445,12 @@
       "date": "2026-12-02",
       "subject": "Follow the quality scale's Bronze, Silver and Gold rules [minor] (#192)",
       "bucket": "implement",
-      "status": "pending",
+      "status": "implemented",
       "reason": "Split. Implement: the frigidaire.set_fan_mode action accepts only low, medium or high, refuses anything else with a validation error instead of silently doing nothing, and its UI offers a dropdown and only dehumidifier targets (tighter input check; nothing in the house calls it). Not taken: translated entity names, icons.json, quality_scale.yaml, manifest categories, exception translations, the device-delete hook, PARALLEL_UPDATES, log-level changes, sensors reading unknown instead of unavailable, the services.py move, all on upstream's rewrite (0bd4bd754, declined); upstream's set_mode error is moot because Home Assistant already refuses a mode outside available_modes.",
-      "implemented_in": [],
+      "implemented_in": [
+        "5ed0a44ab527be86c54d700be850e6533884b6fb",
+        "be715e0225881fd866f7f44980a19f8065288553"
+      ],
       "triaged": "2026-12-05",
       "source": "triage"
     },
