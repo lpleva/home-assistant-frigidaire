@@ -405,7 +405,11 @@ class FrigidaireClimate(FrigidaireEntity, ClimateEntity):
 
     def _execute(self, appliance: Any, action: Any) -> None:
         """Send a command; a refusal becomes a readable HomeAssistantError."""
-        execute_or_raise(self._client, appliance, action, self.name)
+        execute_or_raise(self._client, appliance, action, self.name, self._refresh_after_refusal)
+
+    def _refresh_after_refusal(self) -> None:
+        """Fetch the appliance again so a step that did go through shows now."""
+        self.schedule_update_ha_state(force_refresh=True)
 
     def set_preset_mode(self, preset_mode: str) -> None:
         if preset_mode not in HA_TO_FRIGIDAIRE_PRESET:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 import socket
 from typing import Any
 
@@ -85,17 +87,30 @@ def suggest_area(hass: HomeAssistant, nickname: str) -> str | None:
     return match
 
 
-def execute_or_raise(client: Any, appliance: Any, action: Any, device_name: str | None) -> None:
+def execute_or_raise(
+    client: Any,
+    appliance: Any,
+    action: Any,
+    device_name: str | None,
+    on_refused: Callable[[], None] | None = None,
+) -> None:
     """Send a command, turning a refused one into a sentence the dashboard can show.
 
     The client raises FrigidaireException for any non-2xx answer (Electrolux refuses a
     target humidity in Auto mode with a 400, for one). Left alone, that reaches the
     frontend as "Unexpected exception" plus a traceback in the log; wrapped, it reads
     "Dehumidifier refused the command: ...".
+
+    ``on_refused`` runs before the error is raised. The entities pass a refresh: an
+    operation can be several commands (power on, then the mode; Dry, then the humidity),
+    and when a later one is refused the earlier ones still took effect, so the dashboard
+    should show that now rather than at the next poll (upstream 325d186fa).
     """
     try:
         client.execute_action(appliance, action)
     except frigidaire.FrigidaireException as err:
+        if on_refused is not None:
+            on_refused()
         raise HomeAssistantError(
             translation_domain=DOMAIN,
             translation_key="command_refused",

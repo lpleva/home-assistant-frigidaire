@@ -244,7 +244,11 @@ class FrigidaireDehumidifier(FrigidaireEntity, HumidifierEntity):
 
     def _execute(self, appliance: Any, action: Any) -> None:
         """Send a command; a refusal becomes a readable HomeAssistantError."""
-        execute_or_raise(self._client, appliance, action, self.name)
+        execute_or_raise(self._client, appliance, action, self.name, self._refresh_after_refusal)
+
+    def _refresh_after_refusal(self) -> None:
+        """Fetch the appliance again so a step that did go through shows now."""
+        self.schedule_update_ha_state(force_refresh=True)
 
     def turn_on(self, **kwargs: Any) -> None:
         self._execute(self._appliance, frigidaire.Action.set_power(frigidaire.Power.ON))
