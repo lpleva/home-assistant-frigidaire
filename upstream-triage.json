@@ -427,7 +427,9 @@
       "reason": "Drops the beta label from the API key sign-in; part of the same feature as the ask half of 325d186fa and follows that one card (tag leo:fork:home-assistant-frigidaire:325d186).",
       "implemented_in": [],
       "triaged": "2026-12-05",
-      "source": "triage"
+      "source": "triage",
+      "asked": "leo:fork:home-assistant-frigidaire:325d186",
+      "task": "https://pleva-family-task-manager.vercel.app/app?task=f6277288-7b09-479c-aa00-d9ba7d9e3812"
     },
     {
       "sha": "cbffaca0659a62fdc65b2915b712c0376efe6eda",
