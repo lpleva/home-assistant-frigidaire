@@ -515,6 +515,72 @@
       "implemented_in": [],
       "triaged": "2026-12-05",
       "source": "triage"
+    },
+    {
+      "sha": "57ef53af789cf110633ef9023279dee53b91d8bb",
+      "date": "2026-12-08",
+      "subject": "Flag requirements that conflict with the minimum Home Assistant's pins (#196)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream CI only (.github/workflows/test.yml installs manifest requirements under the minimum Home Assistant's pins). Our fork vendors the client and runs no upstream GitHub Actions job (that job was already declined with #177); no code change.",
+      "implemented_in": [],
+      "triaged": "2026-12-12",
+      "source": "triage"
+    },
+    {
+      "sha": "bbdfc8e84d3e462f10ab4329cc0ebaa3b926a5b0",
+      "date": "2026-12-08",
+      "subject": "Bump frigidaire to 1.5.1 and require Home Assistant 2026.11 (#198)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Pin bump frigidaire 1.5.0 to 1.5.1 for a library we vendor (our manifest requires only requests); the PyPI sdists of 1.5.0 and 1.5.1 have identical package code (diffed). The hacs.json minimum 2026.9 to 2026.11 follows upstream's own dependency needs; ours stays 2026.9 (raising it is when the climate entity's old-name aliases can go, a separate call, not forced by this commit).",
+      "implemented_in": [],
+      "triaged": "2026-12-12",
+      "source": "triage"
+    },
+    {
+      "sha": "2cd1b693d01b76ebbbe5fee1588c9e1f34671f7e",
+      "date": "2026-12-08",
+      "subject": "Drop the stale Home Assistant 2026.9 note from pyproject.toml (#199)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Deletes a comment from upstream's pyproject.toml about their 2026.9 minimum; our pyproject.toml has no such comment. Nothing to take.",
+      "implemented_in": [],
+      "triaged": "2026-12-12",
+      "source": "triage"
+    },
+    {
+      "sha": "566b240917ee2a55643f1d1b39b13cbdd096fe64",
+      "date": "2026-12-08",
+      "subject": "Bump frigidaire to 1.5.3 (#200)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Pin bump frigidaire 1.5.1 to 1.5.3 for a library we vendor. Diffed the PyPI sdists: 1.5.3 only removes verify=False and the process-wide urllib3 InsecureRequestWarning silencing from the password transport, which our vendored client already fixed in 0.2.0 (audit C1/H1). Nothing new for us.",
+      "implemented_in": [],
+      "triaged": "2026-12-12",
+      "source": "triage"
+    },
+    {
+      "sha": "1cce25fa1900c84cff96b7dd24a4db6268e742ac",
+      "date": "2026-12-09",
+      "subject": "Bump version to 0.4.3",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump to 0.4.3; the fork has its own version scheme.",
+      "implemented_in": [],
+      "triaged": "2026-12-12",
+      "source": "triage"
+    },
+    {
+      "sha": "9adb19870aa2cfdd4cfa73965ca59ae19f716b08",
+      "date": "2026-12-09",
+      "subject": "Bump version to 0.4.4",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream version bump to 0.4.4; the fork has its own version scheme.",
+      "implemented_in": [],
+      "triaged": "2026-12-12",
+      "source": "triage"
     }
   ]
 }
