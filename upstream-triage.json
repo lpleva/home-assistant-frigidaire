@@ -581,6 +581,28 @@
       "implemented_in": [],
       "triaged": "2026-12-12",
       "source": "triage"
+    },
+    {
+      "sha": "041427b147eb2ff274d0ee0bee6b21f6d1c1cea0",
+      "date": "2026-12-14",
+      "subject": "Use Home Assistant's aiohttp session for password sign-in (frigidaire 2.0.0) (#201)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "The diff passes Home Assistant's shared aiohttp session into the PyPI frigidaire library's PasswordBackend (auth/password.py build_backend gains a hass argument), bumps the manifest requirement from frigidaire 1.5.3 to 2.0.0, marks async-dependency done in quality_scale.yaml, and updates tests. All of it is built on upstream's rewrite onto the PyPI library (0.1.51/#159), which the fork declined in 0.2.8 because it undoes audit fixes C1/H1/H3/H4/L3 and stores the password in the config entry again. Our fork has no auth/password.py and no PyPI dependency: it runs its vendored, hardened requests-based client in the executor with a bounded timeout (M9) and closes its requests.Session on unload (M10). Taking the library pin would put the PyPI library back in place of the vendored client. Moving our vendored client to aiohttp would be a rewrite of the hardened client, not a fix, and nothing is misbehaving today, so nothing to implement.",
+      "implemented_in": [],
+      "triaged": "2026-12-19",
+      "source": "triage"
+    },
+    {
+      "sha": "e84fdc80523884ecde4e2f4d24266d103ade421f",
+      "date": "2026-12-15",
+      "subject": "Bump version to 0.4.5",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream's own version bump (manifest version 0.4.4 to 0.4.5), made by their release bot. Version bumps are declined; the fork keeps its own version.",
+      "implemented_in": [],
+      "triaged": "2026-12-19",
+      "source": "triage"
     }
   ]
 }
