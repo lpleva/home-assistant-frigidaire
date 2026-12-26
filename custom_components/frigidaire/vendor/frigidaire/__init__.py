@@ -113,7 +113,7 @@ _REDACT_HEADERS = frozenset({"authorization", "x-api-key"})
 
 # Top-level JSON keys whose values are credentials in auth-flow request bodies.
 _REDACT_PAYLOAD_KEYS = frozenset(
-    {"password", "clientSecret", "apiKey", "oauth_token", "idToken", "id_token", "sig", "accessToken"}
+    {"password", "clientSecret", "apiKey", "oauth_token", "idToken", "id_token", "sig", "accessToken", "refreshToken"}
 )
 
 

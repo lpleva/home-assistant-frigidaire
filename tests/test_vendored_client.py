@@ -563,6 +563,19 @@ def test_every_api_operation_refreshes_a_stale_session_first() -> None:
     assert calls == ["refresh", "fetch"]
 
 
+def test_a_failed_refresh_does_not_write_the_refresh_token_to_the_log(caplog) -> None:
+    """The refresh request carries the token in its body, and a failed request logs its payload."""
+    caplog.set_level(logging.DEBUG)
+    client = _client()
+    client.refresh_token = "refresh-token-value"
+    client._session = RecordingSession([FakeResponse({"error": "x"}, status_code=503)])
+
+    client._refresh_session()
+
+    assert '"refreshToken": "<redacted>"' in caplog.text
+    assert "refresh-token-value" not in caplog.text
+
+
 def test_an_expired_session_is_logged_at_debug_not_warning(caplog) -> None:
     """The renewal that follows always succeeds; the log used to carry a traceback twice a day."""
     caplog.set_level(logging.DEBUG, logger="vendor.frigidaire")
