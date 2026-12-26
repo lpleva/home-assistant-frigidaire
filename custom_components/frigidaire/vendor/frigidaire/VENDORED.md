@@ -85,6 +85,18 @@ Each entry names the audit finding it answers.
   session is gone and no password is held, instead of POSTing an empty
   password. This is what lets the integration keep the password out of the
   config entry and prompt for it only when the session actually dies.
+- **Our fix — a temporary answer is not a refused login.** `authenticate()`
+  re-raises the active-session cap (cas_3403), a 423, a 429 or a 5xx from the
+  stored-session check and keeps the session (the cap part is our version of
+  upstream f5f387bcc). `_refresh_session()` keeps the refresh token for the same
+  answers and for a 200 it cannot read, and `authenticate()` raises them with
+  their own status and code; only 400, 401, 403 or a readable 200 without an
+  `accessToken` drops the token. `re_authenticate()` puts the old key back, and
+  `refresh_session_if_stale()` tries once per session key after such an answer.
+  `parse_response` returns `_EmptyBody` (an empty dict) for a 200 with no body so
+  the refresh can tell it from `{}`. `tests/test_temporary_refusals.py` covers it.
+- **M4 — the refresh token is redacted too.** `refreshToken` is in
+  `_REDACT_PAYLOAD_KEYS`, so a failed refresh no longer logs it.
 
 ## Keeping it current
 
