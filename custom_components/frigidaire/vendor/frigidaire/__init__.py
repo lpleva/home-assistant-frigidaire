@@ -177,6 +177,22 @@ def _transient_outage(during: str, err: BaseException) -> "FrigidaireException":
     )
 
 
+def _temporary_refresh_failure(err: BaseException) -> "FrigidaireException":
+    """The error for a refresh Electrolux answered with "not now", or unreadably.
+
+    Same status and error code as the answer, so callers classify it as they would any
+    other request; the message is our own, so nothing from the request or the body is in it.
+    """
+    status = getattr(err, "status_code", None)
+    answer = "an unreadable answer" if status is None else f"status {status}"
+    return FrigidaireException(
+        f"Electrolux could not refresh the session right now ({answer}); "
+        "the session and refresh token are kept and the next poll retries",
+        status_code=status,
+        error_code=getattr(err, "error_code", None),
+    )
+
+
 def _is_temporary_answer(err: BaseException) -> bool:
     """Electrolux answered, but with "not now": the session cap, a rate limit or a server error.
 
@@ -186,6 +202,23 @@ def _is_temporary_answer(err: BaseException) -> bool:
         return True
     status = getattr(err, "status_code", None)
     return isinstance(status, int) and (status in (423, 429) or status >= 500)
+
+
+def _proves_nothing_about_the_login(err: BaseException) -> bool:
+    """Whether a failed login step leaves the session key and the refresh token as good as before.
+
+    True for a temporary answer and for an error with no status: the network failed, or
+    the answer could not be read. A refusal always carries its status.
+    """
+    return _is_temporary_answer(err) or getattr(err, "status_code", None) is None
+
+
+class _EmptyBody(dict):
+    """What parse_response returns for a 200 with no body: an empty dict to every caller.
+
+    The token refresh tells it apart from a readable JSON object without an accessToken:
+    no body at all is not a refusal.
+    """
 
 
 _SAFE_DETAIL_PREFIXES = ("Request failed with status", "Received an unexpected response")
@@ -613,7 +646,10 @@ class Frigidaire:
         self.password = password
         self.session_key: str | None = session_key
         self.refresh_token: str | None = refresh_token
-        self._refresh_transport_error: BaseException | None = None
+        # Why the last refresh failed, when that says nothing about the refresh token.
+        self._refresh_error: BaseException | None = None
+        # The session key whose early refresh got a temporary answer; not tried early again.
+        self._early_refresh_failed_key: str | None = None
         self.session_issued_at: float | None = session_issued_at if session_key else None
         self.session_lifetime: float = SESSION_LIFETIME
         # A cached base URL comes back from the caller's own storage, so it gets the same
@@ -697,6 +733,7 @@ class Frigidaire:
 
         if not self.regional_base_url:
             self.session_key = None
+        checked_key = self.session_key
 
         # Remember to include "Context-Brand: frigidaire" in the headers for
         # the "/api/v1/identity-providers" and "/api/v1/users/current" calls
@@ -725,12 +762,18 @@ class Frigidaire:
             # one mints the next without the password, which Home Assistant does not keep.
             if self._refresh_session():
                 return None
-            if self._refresh_transport_error is not None:
+            if self._refresh_error is not None:
                 # The refresh never reached Electrolux (2026-10-09 08:47: a two-minute
-                # router reboot). Until 0.2.9 this fell through to the no-password branch
-                # below and reported reauth_required for a session that was fine. The
-                # refresh token is kept; the next poll tries again.
-                err = self._refresh_transport_error
+                # router reboot), or got an answer that is no verdict on the token (the
+                # session cap, a rate limit, a server error, an unreadable body). Falling
+                # through to the no-password branch below would report reauth_required
+                # for a login that is fine. Both tokens are kept; the next poll tries again.
+                self.session_key = checked_key
+                err = self._refresh_error
+                # The answer goes first: after a request that timed out, the timeout is
+                # still in the chain of the refresh's own error.
+                if _is_temporary_answer(err) or not _is_transport_failure(err):
+                    raise _temporary_refresh_failure(err) from err
                 raise _transient_outage("refreshing the session", err) from err
 
         if not self.password:
@@ -893,10 +936,11 @@ class Frigidaire:
         (the shape Electrolux's own app uses). Electrolux rotates the refresh token on
         each use, so the new one is stored and persisted with the new session key.
         Returns False, and drops the refresh token, when Electrolux refuses it: the
-        caller then falls back to a password login or to asking for one.
+        caller then falls back to a password login or to asking for one. Returns False,
+        keeps the token and sets _refresh_error when the failure is no verdict on it.
         """
         assert self.refresh_token is not None
-        self._refresh_transport_error = None
+        self._refresh_error = None
         data = {"grantType": "refresh_token", "clientId": CLIENT_ID, "refreshToken": self.refresh_token, "scope": ""}
         try:
             response = self._post_dict(
@@ -906,13 +950,20 @@ class Frigidaire:
                 data,
             )
         except (FrigidaireException, ConnectionError) as err:
-            if _is_transport_failure(err):
-                # The network failed, not the token. Keep it for the next attempt.
-                _LOGGER.debug("Session refresh could not reach Electrolux (%s); keeping the refresh token", type(err).__name__)
-                self._refresh_transport_error = err
+            if _is_transport_failure(err) or _proves_nothing_about_the_login(err):
+                # The network or Electrolux failed, not the token. Keep it for the next attempt.
+                _LOGGER.debug(
+                    "Session refresh failed for a temporary reason (status %s); keeping the refresh token",
+                    getattr(err, "status_code", None),
+                )
+                self._refresh_error = err
                 return False
             _LOGGER.debug("Refresh token rejected (%s); a full login is needed", getattr(err, "status_code", "?"))
             self.refresh_token = None
+            return False
+        if isinstance(response, _EmptyBody):
+            _LOGGER.debug("Refresh response had no body; keeping the refresh token")
+            self._refresh_error = FrigidaireException("Received an unexpected response: no body")
             return False
         access_token = response.get("accessToken")
         if not access_token:
@@ -946,15 +997,31 @@ class Frigidaire:
         12-hour mark was refused, retried and only then refreshed, which put a warning
         with a traceback in the log twice a day for a renewal that always succeeded.
         A failed early refresh is harmless: the current key still works until expiry,
-        and the refused-request path below is unchanged.
+        and the refused-request path below is unchanged. After a temporary answer the
+        refresh token is kept, but the early refresh is not tried again for this key:
+        otherwise every poll of that last hour would send one more refresh to a cloud that
+        just said "not now". The refused-request path renews the session at expiry instead.
         """
-        if not (self.refresh_token and self.regional_base_url and self.session_is_stale()):
+        if not self._early_refresh_due():
             return False
         with self._reauth_lock:
-            if not self.session_is_stale():
+            if not self._early_refresh_due():
                 return False  # another thread just did it
             _LOGGER.debug("Session key is near the end of its life; refreshing it early")
-            return self._refresh_session()
+            if self._refresh_session():
+                return True
+            if self._refresh_error is not None and not _is_transport_failure(self._refresh_error):
+                self._early_refresh_failed_key = self.session_key
+            return False
+
+    def _early_refresh_due(self) -> bool:
+        """Whether refresh_session_if_stale has something to do."""
+        return bool(
+            self.refresh_token
+            and self.regional_base_url
+            and self.session_is_stale()
+            and self.session_key != self._early_refresh_failed_key
+        )
 
     def _emit_session_key_update(self) -> None:
         """Notify the caller of a freshly minted session key so it can be persisted.
@@ -986,10 +1053,10 @@ class Frigidaire:
         try:
             self.authenticate()
         except FrigidaireException as err:
-            if err.error_code == "network_unreachable" and self.session_key is None:
-                # An outage proves nothing about the old key, and it may well still be
-                # valid (it was on 2026-10-09). Put it back so the next poll uses it
-                # instead of starting with an empty bearer token.
+            if _proves_nothing_about_the_login(err) and self.session_key is None:
+                # An outage or a temporary answer proves nothing about the old key, and it
+                # may well still be valid (it was on 2026-10-09). Put it back so the next
+                # poll uses it instead of starting with an empty bearer token.
                 self.session_key, self.session_issued_at = previous_key, previous_issued_at
             raise
 
@@ -1180,7 +1247,7 @@ class Frigidaire:
                     response_dict = response.json()
             elif response.content == b"":
                 # The server says it was JSON, but it was not
-                response_dict = {}
+                response_dict = _EmptyBody()
             else:
                 response_dict = response.json()
         except Exception as e:
