@@ -89,9 +89,10 @@ Each entry names the audit finding it answers.
   re-raises the active-session cap (cas_3403), a 423, a 429 or a 5xx from the
   stored-session check and keeps the session (the cap part is our version of
   upstream f5f387bcc). `_refresh_session()` keeps the refresh token for the same
-  answers and for a 200 it cannot read, and `authenticate()` raises them with
+  answers, for a 206, 408 or 425 and for a 200 it cannot read, and `authenticate()` raises them with
   their own status and code; any other refusal (400, 401, 403) and a readable 200
-  without an `accessToken` still drop the token. `re_authenticate()` puts the old key back, and
+  without an `accessToken` still drop the token. `re_authenticate()` puts the old key back,
+  also over the client-credentials token of a password login that failed midway, and
   `refresh_session_if_stale()` tries once per session key after such an answer.
   `parse_response` returns `_EmptyBody` (an empty dict) for a 200 with no body so
   the refresh can tell it from `{}`. `tests/test_temporary_refusals.py` covers it.

@@ -172,7 +172,7 @@ def _transient_outage(during: str, err: BaseException) -> "FrigidaireException":
     """
     return FrigidaireException(
         f"Could not reach Electrolux while {during} ({type(err).__name__}); "
-        "the session and refresh token are kept and the next poll retries",
+        "the sign-in is kept and used again for the next request",
         error_code="network_unreachable",
     )
 
@@ -187,7 +187,7 @@ def _temporary_refresh_failure(err: BaseException) -> "FrigidaireException":
     answer = "an unreadable answer" if status is None else f"status {status}"
     return FrigidaireException(
         f"Electrolux could not refresh the session right now ({answer}); "
-        "the session and refresh token are kept and the next poll retries",
+        "the sign-in is kept and used again for the next request",
         status_code=status,
         error_code=getattr(err, "error_code", None),
     )
@@ -204,13 +204,21 @@ def _is_temporary_answer(err: BaseException) -> bool:
     return isinstance(status, int) and (status in (423, 429) or status >= 500)
 
 
+def _is_temporary_refresh_answer(err: BaseException) -> bool:
+    """A temporary answer to the token refresh, where 206, 408 and 425 count too.
+
+    A partial answer, a request timeout and "too early" say nothing about the refresh token.
+    """
+    return _is_temporary_answer(err) or getattr(err, "status_code", None) in (206, 408, 425)
+
+
 def _proves_nothing_about_the_login(err: BaseException) -> bool:
     """Whether a failed login step leaves the session key and the refresh token as good as before.
 
     True for a temporary answer and for an error with no status: the network failed, or
     the answer could not be read. A refusal always carries its status.
     """
-    return _is_temporary_answer(err) or getattr(err, "status_code", None) is None
+    return _is_temporary_refresh_answer(err) or getattr(err, "status_code", None) is None
 
 
 class _EmptyBody(dict):
@@ -772,7 +780,7 @@ class Frigidaire:
                 err = self._refresh_error
                 # The answer goes first: after a request that timed out, the timeout is
                 # still in the chain of the refresh's own error.
-                if _is_temporary_answer(err) or not _is_transport_failure(err):
+                if _is_temporary_refresh_answer(err) or not _is_transport_failure(err):
                     raise _temporary_refresh_failure(err) from err
                 raise _transient_outage("refreshing the session", err) from err
 
@@ -965,6 +973,9 @@ class Frigidaire:
             _LOGGER.debug("Refresh response had no body; keeping the refresh token")
             self._refresh_error = FrigidaireException("Received an unexpected response: no body")
             return False
+        if not isinstance(response, dict):
+            # Readable JSON, but null, a list or a string: no accessToken in it either.
+            response = {}
         access_token = response.get("accessToken")
         if not access_token:
             _LOGGER.debug("Refresh response carried no accessToken (keys: %s)", sorted(response))
@@ -1053,7 +1064,9 @@ class Frigidaire:
         try:
             self.authenticate()
         except FrigidaireException as err:
-            if _proves_nothing_about_the_login(err) and self.session_key is None:
+            # A key present here is the client-credentials token of a password login that
+            # failed midway; it opens no appliance, so the old key goes back over it.
+            if self.session_key is not None or _proves_nothing_about_the_login(err):
                 # An outage or a temporary answer proves nothing about the old key, and it
                 # may well still be valid (it was on 2026-10-09). Put it back so the next
                 # poll uses it instead of starting with an empty bearer token.

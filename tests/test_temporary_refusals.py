@@ -9,6 +9,7 @@ integration on that same real client, so the whole path is covered.
 
 from __future__ import annotations
 
+import gzip
 import logging
 import time
 from collections.abc import Callable
@@ -42,12 +43,20 @@ def status(code: int) -> FakeResponse:
     return FakeResponse({"error": "some_code", "message": "body-text"}, status_code=code)
 
 
+def json_200(body: bytes) -> FakeResponse:
+    """A 200 carrying exactly this JSON text (gzipped, so parse_response decodes the bytes itself)."""
+    return FakeResponse(headers={"Content-Encoding": "gzip"}, content=gzip.compress(body))
+
+
 # (answer, status_code, error_code) for every refresh answer that proves nothing about the token.
 TEMPORARY_REFRESH = {
     "500": (lambda: status(500), 500, "some_code"),
     "503": (lambda: status(503), 503, "some_code"),
     "429": (lambda: status(429), 429, "some_code"),
     "423": (lambda: status(423), 423, "some_code"),
+    "206": (lambda: status(206), 206, "some_code"),
+    "408": (lambda: status(408), 408, "some_code"),
+    "425": (lambda: status(425), 425, "some_code"),
     "cap": (cap, 403, "cas_3403"),
     "html": (lambda: FakeResponse(content=b"<html>body-text</html>"), None, None),
     "empty": (lambda: FakeResponse(content=b""), None, None),
@@ -126,8 +135,27 @@ def test_a_temporary_refresh_failure_keeps_both_tokens(answer, status_code, erro
         FakeResponse({"error": "forbidden"}, status_code=403),
         FakeResponse({"tokenType": "Bearer"}),
         FakeResponse({}),
+        json_200(b"null"),
+        json_200(b'["body-text"]'),
+        json_200(b'"body-text"'),
+        FakeResponse({"error": "moved"}, status_code=302),
+        FakeResponse({"error": "not_found"}, status_code=404),
+        FakeResponse({"error": "conflict"}, status_code=409),
     ],
-    ids=["400", "401-invalid_grant", "401-unauthorized", "403", "200-no-accessToken", "200-empty-object"],
+    ids=[
+        "400",
+        "401-invalid_grant",
+        "401-unauthorized",
+        "403",
+        "200-no-accessToken",
+        "200-empty-object",
+        "200-null",
+        "200-list",
+        "200-string",
+        "302",
+        "404",
+        "409",
+    ],
 )
 def test_a_real_refusal_still_drops_the_token_and_asks_for_the_password(answer) -> None:
     client = held_client([status(401), answer])
@@ -167,6 +195,52 @@ def test_a_failed_early_refresh_is_tried_once_and_requests_go_ahead(answer, stat
     assert methods(client) == ["POST", "GET", "GET"]
     sent = [kwargs["headers"]["Authorization"] for method, _, kwargs in client._session.calls if method == "GET"]
     assert sent == ["Bearer cached-key"] * 2
+
+
+def test_a_network_failure_does_not_use_up_the_early_refresh() -> None:
+    """Nothing reached Electrolux, so the next request may try the early refresh again."""
+    fresh = {"accessToken": "new-key", "refreshToken": "new-refresh", "expiresIn": 43200}
+    client = held_client([FakeResponse([])])
+    client.session_issued_at = time.time() - 11.5 * 3600
+    with patch.object(client._session, "post", side_effect=requests.exceptions.ConnectionError("down")):
+        assert client.get_appliances_raw() == []
+    assert (client.session_key, client.refresh_token) == ("cached-key", REFRESH)
+
+    client._session = RecordingSession([FakeResponse(fresh), FakeResponse([])])
+    assert client.get_appliances_raw() == []
+
+    assert methods(client) == ["POST", "GET"]
+    assert client.session_key == "new-key"
+
+
+@pytest.mark.parametrize("login_answer", [lambda: status(503), lambda: status(400)], ids=["503", "400"])
+def test_a_password_login_that_fails_midway_puts_the_old_key_back(login_answer) -> None:
+    """The first login step yields a client-credentials token that opens no appliance."""
+    client = held_client([FakeResponse({"accessToken": "client-credentials"}), login_answer()], "hunter2")
+    client.refresh_token = None
+    issued = client.session_issued_at = time.time() - 3600
+
+    with pytest.raises(frigidaire.FrigidaireException):
+        client.re_authenticate()
+
+    assert (client.session_key, client.session_issued_at) == ("cached-key", issued)
+
+
+@pytest.mark.parametrize("failure", ["answer", "outage"])
+def test_the_temporary_failure_text_is_true_for_a_command_too(failure) -> None:
+    """execute_or_raise shows it to the user, and a failed command is not sent again."""
+    client = held_client([status(503)])
+    outage = (
+        {"side_effect": requests.exceptions.ConnectionError("down")}
+        if failure == "outage"
+        else {"wraps": client._session.post}
+    )
+    with patch.object(client._session, "post", **outage), pytest.raises(frigidaire.FrigidaireException) as excinfo:
+        client.re_authenticate()
+
+    assert "poll" not in str(excinfo.value)
+    assert "retries" not in str(excinfo.value)
+    assert "sign-in is kept" in str(excinfo.value)
 
 
 def test_the_token_kept_by_a_failed_early_refresh_renews_the_session_once_it_expires() -> None:
