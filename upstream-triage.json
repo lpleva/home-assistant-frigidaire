@@ -620,9 +620,12 @@
       "date": "2026-12-22",
       "subject": "Bump frigidaire to 2.0.1 (#206)",
       "bucket": "implement",
-      "status": "pending",
+      "status": "implemented",
       "reason": "Split. The pin bump itself is not taken (we vendor the client). Diffed the PyPI sdists: 2.0.0 to 2.0.1 changes only the electrolux-group-developer-sdk pin, 0.7.1 to 0.7.2, whose one real change is slower reconnects for the live event stream (first wait 1 to 5 seconds, longest 120 to 300 seconds); only the API key sign-in uses that SDK, and Lukas denied it. Compared our vendored client (0.18.54 plus our fixes) with 2.0.1 as well. Implement one piece, in the library since 1.0.0 and missed when #159 was declined as a whole: when the check of a stored session answers with the active-session cap (cas_3403), stop and report the cap, keeping the session, instead of going on to mint another one. Reproduced in ours: a cap on the check and then on the token refresh ends as reauth_required, which asks Lukas for his password although nothing is wrong with it. Not taken: the aiohttp transport and the PyPI library (declined with #159 and #201), reading each appliance's capabilities list (extra cloud requests, used for Telica portable air conditioners we do not have), heat, quiet, SMART and sound support for air conditioners (hardware we do not have), and the narrower list of wrong-password codes (it changes only which message a failed sign-in shows). The retried-command fix from 1.0.2 and the TLS fix from 1.5.3 are already ours since 0.2.0.",
-      "implemented_in": [],
+      "implemented_in": [
+        "c7fcc668a2355282374808b018c5ef550ecf2405",
+        "dc2a2af76b785dbce44ed7f7160a1a9f2355cf42"
+      ],
       "triaged": "2026-12-26",
       "source": "triage"
     },
