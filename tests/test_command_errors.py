@@ -138,14 +138,14 @@ async def test_an_accepted_command_refreshes_once(hass: HomeAssistant, setup_ent
     assert stub.raw_fetch_count == fetches + 1
 
 
-# Only a refused command (a 4xx other than 401, 403 and 429) is followed by a fetch: a rate
+# Only a refused command (a 4xx other than 401, 403, 408, 423, 425 and 429) is followed by a fetch: a rate
 # limit, the session cap, a server error or an outage would only be made worse by another
 # request, and the next poll comes anyway.
 
 
 @pytest.mark.parametrize(
     ("status_code", "error_code"),
-    [(429, None), (400, "cas_3403"), (403, "cas_3403"), (500, None), (503, None), (401, "reauth_required"), (None, "network_unreachable")],
+    [(429, None), (423, None), (408, None), (425, None), (400, "cas_3403"), (403, "cas_3403"), (500, None), (503, None), (401, "reauth_required"), (None, "network_unreachable")],
 )
 async def test_no_refresh_after_a_rate_limit_session_cap_server_error_or_outage(
     hass: HomeAssistant, setup_entry, status_code, error_code

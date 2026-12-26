@@ -90,14 +90,15 @@ def suggest_area(hass: HomeAssistant, nickname: str) -> str | None:
 def is_refusal(err: BaseException) -> bool:
     """True when Electrolux answered and refused the command itself (a 4xx).
 
-    Not a rate limit (429), the active-session cap (cas_3403), a login problem (401,
-    403), a server error (5xx) or an outage (no status): another request right after
+    Not a rate limit (429, 423), a "try later" (408, 425), the active-session cap
+    (cas_3403), a login problem (401, 403), a server error (5xx) or an outage (no
+    status). A token refresh can end a command with any of these. Another request right after
     one of those only adds load or trips the cap again, and the next poll comes anyway.
     """
     status = getattr(err, "status_code", None)
     if _network_failure_in_chain(err) or getattr(err, "error_code", None) == "cas_3403":
         return False
-    return isinstance(status, int) and 400 <= status < 500 and status not in (401, 403, 429)
+    return isinstance(status, int) and 400 <= status < 500 and status not in (401, 403, 408, 423, 425, 429)
 
 
 def execute_or_raise(
