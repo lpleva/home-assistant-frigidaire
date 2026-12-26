@@ -256,6 +256,7 @@ def cloud(hass: HomeAssistant, tmp_path):
     with (
         patch.object(frigidaire.requests, "Session", side_effect=new_session),
         patch.object(rate_limit.RateLimiter, "wait"),
+        patch.object(rate_limit.RateLimiter, "cool_down"),  # the limiter is shared with later tests
         patch.object(rate_limit.time, "sleep"),
     ):
         yield session
