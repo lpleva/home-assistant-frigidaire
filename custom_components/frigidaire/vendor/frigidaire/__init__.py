@@ -177,6 +177,17 @@ def _transient_outage(during: str, err: BaseException) -> "FrigidaireException":
     )
 
 
+def _is_temporary_answer(err: BaseException) -> bool:
+    """Electrolux answered, but with "not now": the session cap, a rate limit or a server error.
+
+    None of these is a verdict on the session key or the refresh token.
+    """
+    if getattr(err, "error_code", None) == "cas_3403":
+        return True
+    status = getattr(err, "status_code", None)
+    return isinstance(status, int) and (status in (423, 429) or status >= 500)
+
+
 _SAFE_DETAIL_PREFIXES = ("Request failed with status", "Received an unexpected response")
 
 
@@ -700,6 +711,12 @@ class Frigidaire:
                     # Electrolux could not be reached, so nothing was learned about the
                     # key. Keep it and report an outage the caller retries next poll.
                     raise _transient_outage("checking the session", err) from err
+                if _is_temporary_answer(err):
+                    # The key was not refused. Going on would mint another session, which
+                    # is what the cap (cas_3403) punishes, so keep it and report the
+                    # answer; the caller retries later (upstream f5f387bcc for the cap).
+                    _LOGGER.debug("Session check got a temporary answer; keeping the session")
+                    raise
                 _LOGGER.debug("Session key is invalid, re-authenticating")
                 self.session_key = None
 
