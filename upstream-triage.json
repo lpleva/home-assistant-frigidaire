@@ -603,6 +603,39 @@
       "implemented_in": [],
       "triaged": "2026-12-19",
       "source": "triage"
+    },
+    {
+      "sha": "f70628dabaf758011aba59237e00394d8efef299",
+      "date": "2026-12-21",
+      "subject": "Install test requirements at the versions Home Assistant pins (#204) (#205)",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream build and CI only: a script that installs their test requirements under Home Assistant's own version pins, a test that the installed packages match those pins, and workflow, README and AGENTS.md edits to use it. No integration code. Our fork pins its own test package and does not install the PyPI frigidaire library the script handles. Same kind as #196 and the job in #177, both declined.",
+      "implemented_in": [],
+      "triaged": "2026-12-26",
+      "source": "triage"
+    },
+    {
+      "sha": "f5f387bcc6009a4a8b7ea3073702c30560269bbe",
+      "date": "2026-12-22",
+      "subject": "Bump frigidaire to 2.0.1 (#206)",
+      "bucket": "implement",
+      "status": "pending",
+      "reason": "Split. The pin bump itself is not taken (we vendor the client). Diffed the PyPI sdists: 2.0.0 to 2.0.1 changes only the electrolux-group-developer-sdk pin, 0.7.1 to 0.7.2, whose one real change is slower reconnects for the live event stream (first wait 1 to 5 seconds, longest 120 to 300 seconds); only the API key sign-in uses that SDK, and Lukas denied it. Compared our vendored client (0.18.54 plus our fixes) with 2.0.1 as well. Implement one piece, in the library since 1.0.0 and missed when #159 was declined as a whole: when the check of a stored session answers with the active-session cap (cas_3403), stop and report the cap, keeping the session, instead of going on to mint another one. Reproduced in ours: a cap on the check and then on the token refresh ends as reauth_required, which asks Lukas for his password although nothing is wrong with it. Not taken: the aiohttp transport and the PyPI library (declined with #159 and #201), reading each appliance's capabilities list (extra cloud requests, used for Telica portable air conditioners we do not have), heat, quiet, SMART and sound support for air conditioners (hardware we do not have), and the narrower list of wrong-password codes (it changes only which message a failed sign-in shows). The retried-command fix from 1.0.2 and the TLS fix from 1.5.3 are already ours since 0.2.0.",
+      "implemented_in": [],
+      "triaged": "2026-12-26",
+      "source": "triage"
+    },
+    {
+      "sha": "8e5d12e17fb8ce6d2859348e61d4c6701c8f6c8e",
+      "date": "2026-12-23",
+      "subject": "Bump version to 0.4.6",
+      "bucket": "decline",
+      "status": "declined",
+      "reason": "Upstream's own version bump (manifest version 0.4.5 to 0.4.6), made by their release bot. The fork keeps its own version.",
+      "implemented_in": [],
+      "triaged": "2026-12-26",
+      "source": "triage"
     }
   ]
 }
